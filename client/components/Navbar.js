@@ -19,6 +19,7 @@ import { logout } from "../store";
 import SearchBar from "./SearchBar";
 import AccountMenu from "./account/AccountMenu";
 import AccountDropdown from "./account/AccountDropdown";
+import CompareBadge from "./qct/CompareBadge";
 
 const Navbar = ({ isLoggedIn, username, firstName }) => (
   <div>
@@ -60,12 +61,16 @@ const Navbar = ({ isLoggedIn, username, firstName }) => (
                         </IconButton>
                     </Link>
                   </li>
+                  <li>
+                    <CompareBadge />
+                  </li>
             </ul>
             <ul className='nav-bottom-level'>
               <li> <AccountDropdown /></li>
               <li><Link to='/account/notification'>通知</Link></li>
               <li><Link to='/account/wishlist'>心愿单</Link></li>
               <li><Link to='/questions'>礼物推荐</Link></li>
+              <li><Link to='/questions/compare'>礼物对比</Link></li>
             </ul>
           </div>
         </div>
@@ -103,6 +108,9 @@ const Navbar = ({ isLoggedIn, username, firstName }) => (
                         </IconButton>
                     </Link>
                   </li>
+              <li>
+                    <CompareBadge />
+                  </li>
             </ul>
             <ul className='nav-second-bottom-level'>
               <li>
@@ -113,6 +121,9 @@ const Navbar = ({ isLoggedIn, username, firstName }) => (
               </li>
               <li>
                 <Link to='/questions'>礼物推荐</Link>
+              </li>
+              <li>
+                <Link to='/questions/compare'>礼物对比</Link>
               </li>
             </ul>
           </div>

@@ -9,6 +9,8 @@ import Budget from "./components/Questions/Budget";
 import Person from "./components/Questions/Person";
 import Category from "./components/Questions/Category";
 import Result from "./components/Questions/Result";
+import ComparePage from "./components/qct/ComparePage";
+import InsightPage from "./components/qct/InsightPage";
 import Account from "./components/account/Account";
 /**
  * COMPONENT
@@ -40,6 +42,8 @@ class Routes extends Component {
             <Route path="/questions/" exact component={Questions} />
             <Route path="/questions/category" component={Category} />
             <Route path="/questions/result" component={Result} />
+            <Route path="/questions/compare" exact component={ComparePage} />
+            <Route path="/questions/compare/insight" exact component={InsightPage} />
             <Route path="/account" component={Account} />
 
             <Redirect to="/home" />
@@ -54,6 +58,8 @@ class Routes extends Component {
             <Route path="/questions/person" component={Person} />
             <Route path="/questions/category" component={Category} />
             <Route path="/questions/result" component={Result} />
+            <Route path="/questions/compare" exact component={ComparePage} />
+            <Route path="/questions/compare/insight" exact component={InsightPage} />
             <Route path="/questions" exact component={Questions}  />
           </Switch>
         )}
