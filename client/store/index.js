@@ -9,6 +9,7 @@ import wishlist from "./wishlist";
 import wishlists from "./wishlists";
 import questions from "./questions";
 import giftlist from "./giftlist";
+import { qctReducer, hydrateQct } from "./qct";
 
 const reducer = combineReducers({
   auth,
@@ -18,11 +19,14 @@ const reducer = combineReducers({
   wishlists,
   questions,
   giftlist,
+  qct: qctReducer,
 });
 const middleware = composeWithDevTools(
   applyMiddleware(thunkMiddleware, createLogger({ collapsed: true }))
 );
 const store = createStore(reducer, middleware);
+
+store.dispatch(hydrateQct());
 
 export default store;
 export * from "./auth";
@@ -31,3 +35,4 @@ export * from "./wishlist";
 export * from "./questions";
 export * from "./group";
 export * from "./giftlist";
+export * from "./qct";
