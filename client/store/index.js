@@ -9,6 +9,7 @@ import wishlist from "./wishlist";
 import wishlists from "./wishlists";
 import questions from "./questions";
 import giftlist from "./giftlist";
+import qct from "./qct/reducer";
 
 const reducer = combineReducers({
   auth,
@@ -18,6 +19,7 @@ const reducer = combineReducers({
   wishlists,
   questions,
   giftlist,
+  qct,
 });
 const middleware = composeWithDevTools(
   applyMiddleware(thunkMiddleware, createLogger({ collapsed: true }))

@@ -3,8 +3,11 @@ import { connect } from 'react-redux';
 import { Link } from 'react-router-dom';
 import Navigation from './components/Navigation'
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
-import { Button, Card } from '@mui/material';
+import { Alert, Button, Card, Snackbar } from '@mui/material';
 import CardMedia from '@mui/material/CardMedia';
+import { addToTray, saveSessionSnapshot } from '../../store/qct/actions';
+import { selectIsInTray } from '../../store/qct/selectors';
+import { formatPrice, qctErrorMessage } from '../../store/qct/format';
 
 class Result extends Component {
     constructor(props) {
@@ -14,12 +17,17 @@ class Result extends Component {
             selectedBudget: props.state.questions.budget,
             selectedCategory: props.state.questions.category,
             selectedPerson: props.state.questions.person,
+            feedback: { open: false, message: '', code: '' },
         }
         this.findFinalProductNames = this.findFinalProductNames.bind(this)
+        this.handleAddToTray = this.handleAddToTray.bind(this)
+        this.handleCloseFeedback = this.handleCloseFeedback.bind(this)
     }
 
     componentDidMount() {
         const { selectedCategory, selectedPerson, selectedBudget } = this.state
+        // 进入结果页即写入 session 快照（PRD 4.3）
+        this.props.saveSessionSnapshot(this.props.location.pathname)
         if (this.props.location.pathname.includes(selectedCategory)) {
             const maxBudget = selectedBudget.toString().slice(0,2).padEnd(5, '.00')
             const minBudget = (selectedBudget - 10).toString().slice(0,2).padEnd(5, '.00')
@@ -46,10 +54,32 @@ class Result extends Component {
         }
     }
 
+    handleAddToTray(result) {
+        const res = this.props.addToTray({
+            listingId: result.listing_id,
+            title: result.title,
+            price: result.price,
+            imageUrl: result.MainImage ? result.MainImage.url_fullxfull : '',
+            productUrl: result.url,
+            resultPath: this.props.location.pathname,
+        })
+        if (!res.ok) {
+            this.setState({
+                feedback: { open: true, message: qctErrorMessage(res.code), code: res.code },
+            })
+        }
+    }
+
+    handleCloseFeedback() {
+        this.setState({ feedback: { open: false, message: '', code: '' } })
+    }
+
     findFinalProductNames() {
         const { results } = this.state.categoryData
+        const { state } = this.props
         const productName = results?.map((result) => {
-            const image = result.MainImage.url_fullxfull
+            const image = result.MainImage ? result.MainImage.url_fullxfull : ''
+            const inTray = selectIsInTray(state, result.listing_id)
             return (
                 <div key={result.id}>
                     <Card varient='outlined'>
@@ -64,7 +94,18 @@ class Result extends Component {
                         <a href={`${result.url}`}>{result.title}</a>
                     </li>
                     <li>
-                        ${result.price}
+                        {formatPrice(result.price)}
+                    </li>
+                    <li>
+                        <Button
+                            variant='outlined'
+                            size='small'
+                            disabled={inTray}
+                            onClick={() => this.handleAddToTray(result)}
+                            sx={{ textTransform: 'none' }}
+                        >
+                            {inTray ? '已在对比' : '加入对比'}
+                        </Button>
                     </li>
                 </div>
             )
@@ -75,6 +116,7 @@ class Result extends Component {
     render() {
         const { results, params } = this.state.categoryData
         const { findFinalProductNames } = this;
+        const { feedback } = this.state;
         return (
             <div>
                 <h1 className='questionsH1'>你的个性化礼物推荐：</h1>
@@ -87,6 +129,20 @@ class Result extends Component {
                     <RestartAltIcon  sx={{margin: 'auto auto auto 5px'}}fontSize="medium" color='secondary' />
                 </Button>
                 </div>
+                <Snackbar
+                    open={feedback.open}
+                    autoHideDuration={3000}
+                    onClose={this.handleCloseFeedback}
+                    anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+                >
+                    <Alert
+                        severity='warning'
+                        onClose={this.handleCloseFeedback}
+                        data-error-code={feedback.code}
+                    >
+                        {feedback.message}
+                    </Alert>
+                </Snackbar>
             </div>
         )
     }
@@ -101,7 +157,9 @@ const mapState = (state) => {
 
 const mapDispatch = (dispatch) => {
     return {
-        resetState: () => dispatch((resetState()))
+        resetState: () => dispatch((resetState())),
+        addToTray: (itemInput) => dispatch(addToTray(itemInput)),
+        saveSessionSnapshot: (resultPath) => dispatch(saveSessionSnapshot(resultPath)),
     }
 }
 
