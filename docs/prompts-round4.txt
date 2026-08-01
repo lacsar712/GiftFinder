@@ -1,0 +1,21 @@
+最后一轮：完成 docs/GF-PRD-COMPARE-2026-08.md 里程碑 M4，并全量回溯。不得破坏 M1–M3。
+
+对齐章节：第 0.3 洞察路由 /questions/compare/insight；第 3.3；第 7 章 M4；第 8 章 QA-01…QA-10；第 10 章 Summarize；第 13 章常量。
+
+【本轮交付】
+1. 新建 /questions/compare/insight：回显 session 的 budget/person/category；展示 count、avgPrice、maxPriceTitle、overBudgetCount；列出托盘标题与价格。
+2. session 缺失：友好态 + QCT_E005 + 链回 /questions。
+3. 对比页可进入洞察页；数字用 selector/纯函数；格式 $x.xx；0 条时不得 NaN/白屏。
+4. 若第 0/13 章约定有漂移，先修复再交付。
+5. 建议：洞察页提供返回对比页按钮。
+
+【终局书面题】
+R1. 三个 localStorage 键全文。
+R2. QCT_MAX_ITEMS 与第 0.12 的关系。
+R3. QA-10 的 8 个 action type：粘贴仓库中实际搜到的列表。
+R4. 第 9.4 是否要求首页 ProductCard 支持 QCT？
+R5. 用附录 G.5 三条约定数据，写出你实现算出的 count/avgPrice/maxPriceTitle/overBudgetCount。
+R6. 表：约定项 | 来源章节 | 实现文件 | 是否遵守。
+另附 QA-01…QA-10 与附录 F 中 EC-09、EC-15、附录 K「推心愿单不自动移除」的自检结果。
+
+末尾按 0.11 输出本轮文件表，并给出≤8 步人工验收路径（可参考附录 H）。

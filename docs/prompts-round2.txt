@@ -1,0 +1,25 @@
+继续 GiftFinder QCT。上一轮应完成 PRD M1。本轮只做 M2，必须复用已实现（或 PRD 规定）的契约，禁止另起炉灶。
+
+规格仍以 docs/GF-PRD-COMPARE-2026-08.md 为准。请重新打开并重点对齐这些章节（不必重贴全文）：
+- 第 0.6 中 qct/prefs/SET_SORT、qct/prefs/SET_DENSITY 须在代码中以字面量出现
+- 第 0.7 金额格式 $x.xx
+- 第 3.2 对比页区域结构
+- 第 4.4 PrefsState + 第 0.4 键 giftfinder:qct:prefs:v1
+- 第 5.4 超预算、5.5 空态、5.8 排序、5.9 密度
+- 第 7 章 M2；第 10 章 SetSort/SetDensity
+- 第 13 章 QCT_STORAGE_* 常量名若有漂移须先修正
+
+【本轮交付】
+1. 对比页工具条：排序 priceAsc|priceDesc|newest 与密度 comfortable|compact；prefs 持久化，刷新保持。
+2. price > sourceBudget 时醒目样式 +「超出预算 $X.XX」。
+3. 空托盘态 + 回 /questions 入口。
+4. 计算逻辑放 selectors/format，不进纯 UI 文件；仍禁止新 npm 包。
+
+【先答后写（检索题，答案在文档不同区段）】
+A. 对比页完整路由 path？（第 0.3）
+B. 默认 sort、默认 density？（第 5.8 / 附录 G.3）
+C. QCT_E002 场景？（第 0.13 / 附录 F EC-04）
+D. Summarize.overBudgetCount 判定？（第 10 章）
+E. 附录 I 中已作废的存储键旧名是什么？现行键是什么？
+
+末尾按 0.11 输出文件变更表。

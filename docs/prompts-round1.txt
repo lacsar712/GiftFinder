@@ -1,0 +1,18 @@
+你正在 GiftFinder（PERN：React + Redux + MUI + Express + PostgreSQL）仓库做 Feature 迭代：在已有「个性化问卷推荐」能力上平滑扩展「礼物对比托盘（QCT）」，禁止推倒重来，禁止无关整站重构。
+
+【必读文档】
+请完整通读仓库内规格文档（含全部附录 D–L；修订历史里的旧命名一律作废，勿采用）：
+docs/GF-PRD-COMPARE-2026-08.md
+
+读完后只实现该文档第 7 章里程碑 M1；M2–M4 留给后续轮，但 M1 所用命名、schema、存储键、错误码必须与全文一致。实现前建议按附录 E 打开相关现有源码对照。
+
+【本轮（M1）交付】
+1. 落实 PRD 第 0、4.1、4.3、6、7(M1)、13 章：建立 qct Redux + localStorage(tray)；Result 页「加入对比」；listingId 去重；最多 4 条；失败可见提示（QCT_E001/E002）；角标可读 state.qct.tray.items.length；路由精确为 /questions/compare（列表含图/标题/价格/外链/移除/清空）；进入结果页或首次加对比时写入 session 到 giftfinder:qct:session:v1。
+2. UI 与业务逻辑分文件；Result.js 不写 localStorage I/O 或 reducer。
+3. 禁止新增任何第三方 npm 依赖；新导出函数补 JSDoc（@param/@returns）。
+4. 页面可验证：问卷→结果页加入 1–4 个→角标→对比页→刷新仍在→第 5 个被拒绝。
+
+【回复要求】
+- 先用不超过 10 行复述你从 PRD 第 0 章与第 13 章提取的关键不变量（证明通读）。
+- 再改代码。
+- 末尾按 PRD 0.11 输出 Markdown 表：文件路径 | 新增或修改 | 一句话职责说明。

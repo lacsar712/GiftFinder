@@ -1,0 +1,24 @@
+继续 QCT，在 M1+M2 上实现 docs/GF-PRD-COMPARE-2026-08.md 第 7 章 M3。跨轮约束仍有效：无新 npm 依赖、UI/逻辑分文件、上限 4、listingId 去重、金额 $x.xx、storage 键与 action type 字面量不可改。
+
+请对齐文档这些位置：
+- 第 2 章 US-06、US-08
+- 第 4.6 心愿单映射与 trayItemToWishlistPayload
+- 第 5.6 QCT_E003；第 5.7 备忘模板；常量 QCT_MEMO_HEADER（第 13 章）
+- 第 7 章 M3；第 11 章 qct_memo_copy、qct_wishlist_push（console.debug 即可）
+- 第 12 章反例（禁 sessionStorage、禁改 action 名等）
+
+【本轮交付】
+1. 对比卡「加入心愿单」：已登录走现有心愿单流程；未登录 QCT_E003 并导向 /login。
+2. 「批量加入默认心愿单」：汇总成功 N / 跳过 M（已存在则跳过，UI 可见）。
+3. 「复制对比备忘」：严格按第 5.7 模板；头部来自 QCT_MEMO_HEADER。
+4. 加心愿单成功后条目仍留在托盘，除非手动移除。
+
+【先答后写】
+1. 写出第 0.6 全部 8 个 action type。
+2. 按第 4.1 原序写出 TrayItem 9 个字段名。
+3. CLEAR tray 可否顺便删 session 键？（引用第 4.5）
+4. 列出第 12 章至少三条反例并确认未违反。
+
+验证：登录（如 cody/123）→问卷→托盘 2+ 件→排序/超预算→复制备忘→单条或批量进心愿单→账户心愿单可见。
+
+末尾：变更文件表 +「与第 4.6 映射对照」表。
