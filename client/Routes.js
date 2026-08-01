@@ -2,13 +2,15 @@ import React, { Component, Fragment } from "react";
 import { connect } from "react-redux";
 import { withRouter, Route, Switch, Redirect } from "react-router-dom";
 import { Login, Signup } from "./components/AuthForm";
-import { getAllGroups, me, loadGifts } from "./store";
+import { getAllGroups, me, loadGifts, hydrateFromStorage } from "./store";
 import Home from "./components/Home";
 import Questions from "./components/Questions";
 import Budget from "./components/Questions/Budget";
 import Person from "./components/Questions/Person";
 import Category from "./components/Questions/Category";
 import Result from "./components/Questions/Result";
+import ComparePage from "./components/qct/ComparePage";
+import InsightPage from "./components/qct/InsightPage";
 import Account from "./components/account/Account";
 /**
  * COMPONENT
@@ -16,6 +18,7 @@ import Account from "./components/account/Account";
 class Routes extends Component {
   componentDidMount() {
     this.props.loadInitialData();
+    this.props.hydrateQct();
   }
 
   componentDidUpdate() {
@@ -39,6 +42,8 @@ class Routes extends Component {
             <Route path="/questions/person" component={Person} />
             <Route path="/questions/" exact component={Questions} />
             <Route path="/questions/category" component={Category} />
+            <Route path="/questions/compare/insight" exact component={InsightPage} />
+            <Route path="/questions/compare" exact component={ComparePage} />
             <Route path="/questions/result" component={Result} />
             <Route path="/account" component={Account} />
 
@@ -53,6 +58,8 @@ class Routes extends Component {
             <Route path="/questions/budget" component={Budget} />
             <Route path="/questions/person" component={Person} />
             <Route path="/questions/category" component={Category} />
+            <Route path="/questions/compare/insight" exact component={InsightPage} />
+            <Route path="/questions/compare" exact component={ComparePage} />
             <Route path="/questions/result" component={Result} />
             <Route path="/questions" exact component={Questions}  />
           </Switch>
@@ -80,7 +87,8 @@ const mapDispatch = (dispatch) => {
       dispatch(me());
     },
     fetchAllGroups: (userId) => dispatch(getAllGroups(userId)),
-    loadGifts: () => dispatch(loadGifts())
+    loadGifts: () => dispatch(loadGifts()),
+    hydrateQct: () => dispatch(hydrateFromStorage()),
   };
 };
 
