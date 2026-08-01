@@ -3,8 +3,34 @@ import { connect } from 'react-redux';
 import { Link } from 'react-router-dom';
 import Navigation from './components/Navigation'
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
-import { Button, Card } from '@mui/material';
+import { Button, Card, Alert, Snackbar } from '@mui/material';
 import CardMedia from '@mui/material/CardMedia';
+import { resetState } from '../../store/questions';
+import {
+  addToTray,
+  saveSessionSnapshot,
+  selectIsInTray,
+  selectTrayCount,
+  QCT_E001,
+  QCT_E002,
+  formatPrice,
+} from '../../store/qct';
+
+/**
+ * Map an Etsy result record to the raw shape expected by `addToTray`.
+ *
+ * @param {object} result - Raw Etsy listing object.
+ * @returns {object} Candidate tray input.
+ */
+function mapEtsyResultToTrayInput(result) {
+  return {
+    listingId: result.id != null ? result.id : result.listing_id,
+    title: result.title || '',
+    price: result.price,
+    imageUrl: (result.MainImage && result.MainImage.url_fullxfull) || '',
+    productUrl: result.url || '',
+  };
+}
 
 class Result extends Component {
     constructor(props) {
@@ -14,18 +40,27 @@ class Result extends Component {
             selectedBudget: props.state.questions.budget,
             selectedCategory: props.state.questions.category,
             selectedPerson: props.state.questions.person,
+            errorMsg: null,
+            errorCode: null,
         }
         this.findFinalProductNames = this.findFinalProductNames.bind(this)
+        this.handleAddToCompare = this.handleAddToCompare.bind(this)
+        this.handleCloseError = this.handleCloseError.bind(this)
     }
 
     componentDidMount() {
         const { selectedCategory, selectedPerson, selectedBudget } = this.state
+
+        this.props.saveSessionSnapshot({
+          budget: selectedBudget,
+          person: selectedPerson,
+          category: selectedCategory,
+          resultPath: this.props.location.pathname,
+        });
+
         if (this.props.location.pathname.includes(selectedCategory)) {
             const maxBudget = selectedBudget.toString().slice(0,2).padEnd(5, '.00')
             const minBudget = (selectedBudget - 10).toString().slice(0,2).padEnd(5, '.00')
-
-            //https://cors-anywhere.herokuapp.com/corsdemo  
-            //`https://cors-anywhere.herokuapp.com/openapi.etsy.com/v2/listings/active?&limit=50&api_key=igx6b90unhkjik68jacmq0jc`
 
             fetch(
                 `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://openapi.etsy.com/v2/listings/active?
@@ -46,12 +81,50 @@ class Result extends Component {
         }
     }
 
+    /**
+     * Handle click on "加入对比" for a single result.
+     *
+     * Delegates all validation / deduplication / persistence to the thunk;
+     * only the visible error message lives in component state.
+     *
+     * @param {object} result - Raw Etsy result.
+     */
+    handleAddToCompare(result) {
+      const raw = mapEtsyResultToTrayInput(result);
+      const { selectedBudget, selectedPerson, selectedCategory } = this.state;
+      const outcome = this.props.addToTray(
+        raw,
+        selectedBudget,
+        selectedPerson,
+        selectedCategory
+      );
+
+      if (!outcome.ok) {
+        let message = '加入对比失败';
+        if (outcome.code === QCT_E001) {
+          message = '该礼物已在对比托盘中';
+        } else if (outcome.code === QCT_E002) {
+          message = '对比托盘最多 4 件，请先移除后再添加';
+        }
+        this.setState({ errorMsg: message, errorCode: outcome.code });
+      } else {
+        this.setState({ errorMsg: null, errorCode: null });
+      }
+    }
+
+    handleCloseError() {
+      this.setState({ errorMsg: null, errorCode: null });
+    }
+
     findFinalProductNames() {
         const { results } = this.state.categoryData
+        if (!results) return null;
         const productName = results?.map((result) => {
-            const image = result.MainImage.url_fullxfull
+            const image = (result.MainImage && result.MainImage.url_fullxfull) || ''
+            const listingId = result.id != null ? result.id : result.listing_id;
+            const isInTray = this.props.isInTray(listingId);
             return (
-                <div key={result.id}>
+                <div key={result.id} style={{ marginBottom: '1.5rem' }}>
                     <Card varient='outlined'>
                         <CardMedia
                             component='img'
@@ -61,10 +134,22 @@ class Result extends Component {
                         />
                     </Card>
                     <li>
-                        <a href={`${result.url}`}>{result.title}</a>
+                        <a href={`${result.url}`} target="_blank" rel="noopener noreferrer">{result.title}</a>
                     </li>
                     <li>
-                        ${result.price}
+                        {formatPrice(result.price)}
+                    </li>
+                    <li style={{ marginTop: '0.5rem' }}>
+                      <Button
+                        variant={isInTray ? 'outlined' : 'contained'}
+                        size="small"
+                        disabled={isInTray}
+                        onClick={() => this.handleAddToCompare(result)}
+                        sx={{ textTransform: 'none' }}
+                        data-listing-id={listingId}
+                      >
+                        {isInTray ? '已在对比' : '加入对比'}
+                      </Button>
                     </li>
                 </div>
             )
@@ -73,8 +158,8 @@ class Result extends Component {
     }
 
     render() {
-        const { results, params } = this.state.categoryData
         const { findFinalProductNames } = this;
+        const { errorMsg, errorCode } = this.state;
         return (
             <div>
                 <h1 className='questionsH1'>你的个性化礼物推荐：</h1>
@@ -83,25 +168,55 @@ class Result extends Component {
                 </div>
                 <div className='startOverBtn'>
                 <Button variant="outlined" sx={{ fontSize: '20px', textTransform: 'none', padding: '.5rem .5rem .5rem 1rem', color: 'black'}}>
-                    <Navigation text="重新开始" to='/questions' onClick={() => dispatch(resetState())} />
+                    <Navigation text="重新开始" to='/questions' click={() => this.props.resetState()} />
                     <RestartAltIcon  sx={{margin: 'auto auto auto 5px'}}fontSize="medium" color='secondary' />
                 </Button>
                 </div>
+
+                <Snackbar
+                  open={!!errorMsg}
+                  autoHideDuration={3500}
+                  onClose={this.handleCloseError}
+                  anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+                >
+                  <Alert
+                    onClose={this.handleCloseError}
+                    severity="warning"
+                    variant="filled"
+                    data-error-code={errorCode}
+                  >
+                    {errorMsg}
+                  </Alert>
+                </Snackbar>
             </div>
         )
     }
 }
-    
 
+
+
+/**
+ * @param {object} state - Redux root state.
+ * @param {object} ownProps - Component props.
+ */
 const mapState = (state) => {
     return {
-        state
+        state,
+        trayCount: selectTrayCount(state),
+        isInTray: (listingId) => selectIsInTray(state, listingId),
     }
 }
 
+/**
+ * @param {Function} dispatch - Redux dispatch.
+ */
 const mapDispatch = (dispatch) => {
     return {
-        resetState: () => dispatch((resetState()))
+        resetState: () => dispatch(resetState()),
+        addToTray: (raw, budget, person, category) =>
+          dispatch(addToTray(raw, budget, person, category)),
+        saveSessionSnapshot: (snapshot) =>
+          dispatch(saveSessionSnapshot(snapshot)),
     }
 }
 
