@@ -1,0 +1,15 @@
+node_modules
+npm-debug.log
+yarn-error.log
+.git
+.gitignore
+.vscode
+.env
+*.backup
+public/bundle.js
+public/bundle.js.map
+README.md
+LICENSE
+**/*.spec.js
+**/__tests__
+.DS_Store
