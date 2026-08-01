@@ -19,6 +19,7 @@ import { logout } from "../store";
 import SearchBar from "./SearchBar";
 import AccountMenu from "./account/AccountMenu";
 import AccountDropdown from "./account/AccountDropdown";
+import CompareBadge from "./qct/CompareBadge";
 
 const Navbar = ({ isLoggedIn, username, firstName }) => (
   <div>
@@ -59,6 +60,9 @@ const Navbar = ({ isLoggedIn, username, firstName }) => (
                           <RedeemIcon sx={{ width: 30, height: 30, color: 'skyblue'}} />
                         </IconButton>
                     </Link>
+                  </li>
+                  <li>
+                    <CompareBadge />
                   </li>
             </ul>
             <ul className='nav-bottom-level'>
@@ -103,6 +107,9 @@ const Navbar = ({ isLoggedIn, username, firstName }) => (
                         </IconButton>
                     </Link>
                   </li>
+              <li>
+                <CompareBadge />
+              </li>
             </ul>
             <ul className='nav-second-bottom-level'>
               <li>

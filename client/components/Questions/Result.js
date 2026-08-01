@@ -1,31 +1,46 @@
 import React, { Component } from 'react';
 import { connect } from 'react-redux';
-import { Link } from 'react-router-dom';
 import Navigation from './components/Navigation'
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
-import { Button, Card } from '@mui/material';
-import CardMedia from '@mui/material/CardMedia';
+import { Button, Card, CardMedia, Alert, Snackbar } from '@mui/material';
+import { resetState } from '../../store/questions';
+import {
+  addToTray,
+  ensureSession,
+  selectIsInTray,
+  selectTrayCount,
+} from '../../store/qct';
+import { formatPrice } from '../../store/qct/format';
+
+const ERROR_TEXT = {
+  QCT_E001: '该礼物已在对比托盘中',
+  QCT_E002: '对比托盘最多 4 件，请先移除后再添加',
+  QCT_E006: '价格字段无法解析为数字',
+};
 
 class Result extends Component {
     constructor(props) {
         super(props)
         this.state = {
             categoryData: [],
-            selectedBudget: props.state.questions.budget,
-            selectedCategory: props.state.questions.category,
-            selectedPerson: props.state.questions.person,
+            selectedBudget: props.questions.budget,
+            selectedCategory: props.questions.category,
+            selectedPerson: props.questions.person,
+            toast: { open: false, message: '', code: '' },
         }
         this.findFinalProductNames = this.findFinalProductNames.bind(this)
+        this.handleAddToTray = this.handleAddToTray.bind(this)
+        this.handleCloseToast = this.handleCloseToast.bind(this)
     }
 
     componentDidMount() {
+        // PRD 7 M1 / 4.3: write session snapshot on result page entry.
+        this.props.ensureSession({ force: true });
+
         const { selectedCategory, selectedPerson, selectedBudget } = this.state
         if (this.props.location.pathname.includes(selectedCategory)) {
             const maxBudget = selectedBudget.toString().slice(0,2).padEnd(5, '.00')
             const minBudget = (selectedBudget - 10).toString().slice(0,2).padEnd(5, '.00')
-
-            //https://cors-anywhere.herokuapp.com/corsdemo  
-            //`https://cors-anywhere.herokuapp.com/openapi.etsy.com/v2/listings/active?&limit=50&api_key=igx6b90unhkjik68jacmq0jc`
 
             fetch(
                 `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://openapi.etsy.com/v2/listings/active?
@@ -46,25 +61,61 @@ class Result extends Component {
         }
     }
 
+    handleAddToTray(result) {
+        const outcome = this.props.addToTray(result);
+        if (!outcome.ok) {
+            this.setState({
+                toast: {
+                    open: true,
+                    code: outcome.code,
+                    message: ERROR_TEXT[outcome.code] || '加入对比失败',
+                },
+            });
+        }
+    }
+
+    handleCloseToast() {
+        this.setState({ toast: { open: false, message: '', code: '' } });
+    }
+
     findFinalProductNames() {
-        const { results } = this.state.categoryData
-        const productName = results?.map((result) => {
-            const image = result.MainImage.url_fullxfull
+        const { results } = this.state.categoryData || {}
+        if (!results || !Array.isArray(results)) return null;
+        const productName = results.map((result) => {
+            const image =
+                result.MainImage &&
+                (result.MainImage.url_fullxfull || result.MainImage.url_170x135);
+            const listingId = result.listing_id !== undefined ? result.listing_id : result.id;
+            const inTray = this.props.isInTray(listingId);
             return (
-                <div key={result.id}>
+                <div key={listingId} style={{ marginBottom: '1.25rem' }}>
                     <Card varient='outlined'>
-                        <CardMedia
-                            component='img'
-                            height='300px'
-                            width='auto'
-                            image={`${image}`}
-                        />
+                        {image ? (
+                            <CardMedia
+                                component='img'
+                                height='300px'
+                                width='auto'
+                                image={`${image}`}
+                            />
+                        ) : null}
                     </Card>
                     <li>
-                        <a href={`${result.url}`}>{result.title}</a>
+                        <a href={`${result.url}`} target="_blank" rel="noopener noreferrer">{result.title}</a>
                     </li>
                     <li>
-                        ${result.price}
+                        {formatPrice(result.price)}
+                    </li>
+                    <li>
+                        <Button
+                            variant={inTray ? 'outlined' : 'contained'}
+                            size="small"
+                            disabled={inTray}
+                            onClick={() => this.handleAddToTray(result)}
+                            sx={{ mt: 1, textTransform: 'none' }}
+                            data-listing-id={String(listingId)}
+                        >
+                            {inTray ? '已在对比' : '加入对比'}
+                        </Button>
                     </li>
                 </div>
             )
@@ -73,8 +124,8 @@ class Result extends Component {
     }
 
     render() {
-        const { results, params } = this.state.categoryData
         const { findFinalProductNames } = this;
+        const { toast } = this.state;
         return (
             <div>
                 <h1 className='questionsH1'>你的个性化礼物推荐：</h1>
@@ -83,25 +134,45 @@ class Result extends Component {
                 </div>
                 <div className='startOverBtn'>
                 <Button variant="outlined" sx={{ fontSize: '20px', textTransform: 'none', padding: '.5rem .5rem .5rem 1rem', color: 'black'}}>
-                    <Navigation text="重新开始" to='/questions' onClick={() => dispatch(resetState())} />
+                    <Navigation text="重新开始" to='/questions' click={() => this.props.resetState()} />
                     <RestartAltIcon  sx={{margin: 'auto auto auto 5px'}}fontSize="medium" color='secondary' />
                 </Button>
                 </div>
+                <Snackbar
+                    open={toast.open}
+                    autoHideDuration={3000}
+                    onClose={this.handleCloseToast}
+                    anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+                >
+                    <Alert
+                        onClose={this.handleCloseToast}
+                        severity="warning"
+                        variant="filled"
+                        data-error-code={toast.code}
+                    >
+                        {toast.message}
+                    </Alert>
+                </Snackbar>
             </div>
         )
     }
 }
-    
+
+
 
 const mapState = (state) => {
     return {
-        state
+        questions: state.questions,
+        trayCount: selectTrayCount(state),
+        isInTray: (listingId) => selectIsInTray(state, listingId),
     }
 }
 
 const mapDispatch = (dispatch) => {
     return {
-        resetState: () => dispatch((resetState()))
+        resetState: () => dispatch(resetState()),
+        addToTray: (item) => dispatch(addToTray(item)),
+        ensureSession: (opts) => dispatch(ensureSession(opts)),
     }
 }
 
